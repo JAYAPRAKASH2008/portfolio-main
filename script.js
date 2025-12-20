@@ -1,116 +1,120 @@
 document.addEventListener("DOMContentLoaded", function () {
+  /* ===============================
+     Project Button Active Effect
+  =============================== */
   const buttons = document.querySelectorAll(".project-links .btn");
 
   buttons.forEach((btn) => {
     btn.addEventListener("click", function (event) {
       event.preventDefault();
-
-      // Temporarily add blue active state
       this.classList.add("active");
-
-      // Remove active after 1.2s (smooth + short)
       setTimeout(() => {
         this.classList.remove("active");
-        this.blur(); // remove focus to avoid border flash
+        this.blur();
       }, 1200);
     });
   });
-});
 
-// ai bot
-// === Select Elements ===
-const chatIcon = document.getElementById("ai-chat-icon");
-const chatBox = document.getElementById("chat-box");
-const sendBtn = document.getElementById("send-btn");
-const userInput = document.getElementById("user-input");
-const chatMessages = document.getElementById("chat-messages");
+  /* ===============================
+     AI Chat Logic
+  =============================== */
+  const chatIcon = document.getElementById("ai-chat-icon");
+  const chatBox = document.getElementById("chat-box");
+  const closeChat = document.getElementById("close-chat");
+  const sendBtn = document.getElementById("send-btn");
+  const userInput = document.getElementById("user-input");
+  const chatMessages = document.getElementById("chat-messages");
 
-// === Chat Toggle with Popup Animation ===
-let chatVisible = false;
+// const chatIcon = document.getElementById("ai-chat-icon");
+// const chatBox = document.getElementById("chat-box");
+// const closeChat = document.getElementById("close-chat");
 
+let isChatOpen = false; // IMPORTANT STATE
+
+// OPEN → only once
 chatIcon.addEventListener("click", () => {
-  if (!chatVisible) {
-    chatBox.classList.remove("hidden");
-    chatBox.style.opacity = "0";
-    chatBox.style.transform = "translateY(30px)";
-    setTimeout(() => {
-      chatBox.style.transition = "all 0.4s ease";
-      chatBox.style.opacity = "1";
-      chatBox.style.transform = "translateY(0)";
-    }, 10);
-    chatVisible = true;
-  } else {
-    chatBox.style.transition = "all 0.4s ease";
-    chatBox.style.opacity = "0";
-    chatBox.style.transform = "translateY(30px)";
-    setTimeout(() => {
-      chatBox.classList.add("hidden");
-    }, 400);
-    chatVisible = false;
-  }
+  if (isChatOpen) return; // ⛔ do nothing if already open
+
+  chatBox.classList.remove("hidden");
+  chatBox.style.opacity = "1";
+  chatBox.style.transform = "translateY(0)";
+  isChatOpen = true;
 });
 
-// === Send Message ===
-sendBtn.addEventListener("click", sendMessage);
-userInput.addEventListener("keypress", (e) => {
-  if (e.key === "Enter") sendMessage();
+// CLOSE → only via ❌
+closeChat.addEventListener("click", () => {
+  chatBox.style.opacity = "0";
+  chatBox.style.transform = "translateY(30px)";
+
+  setTimeout(() => {
+    chatBox.classList.add("hidden");
+    isChatOpen = false; // ✅ allow open again
+  }, 300);
 });
 
-async function sendMessage() {
-  const prompt = userInput.value.trim();
-  if (!prompt) return;
 
-  appendMessage(prompt, "user-message");
-  userInput.value = "";
-  
-  // Show temporary "thinking" message
-  appendMessage("🤔 Jayaprakash AI is thinking...", "ai-message");
 
-  try {
-    const apiKey =
-      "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";
+  // Send message
+  sendBtn.addEventListener("click", sendMessage);
+  userInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") sendMessage();
+  });
 
-    const response = await fetch(
-      "https://openrouter.ai/api/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          "HTTP-Referer": "https://your-portfolio-site.com",
-          "X-Title": "Jayaprakash AI Assistant",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-20b:free",
-          messages: [{ role: "user", content: prompt }],
-        }),
-      }
-    );
+  async function sendMessage() {
+    const prompt = userInput.value.trim();
+    if (!prompt) return;
 
-    const data = await response.json();
-    const aiResponse = data.choices?.[0]?.message?.content || "⚠️ No response.";
+    appendMessage(prompt, "user-message");
+    userInput.value = "";
 
-    removeLastMessage();
-    appendMessage(aiResponse, "ai-message");
-  } catch (error) {
-    removeLastMessage();
-    appendMessage("❌ Error connecting to Jayaprakash AI.", "ai-message");
-    console.error(error);
+    appendMessage("🤔 Jayaprakash AI is thinking...", "ai-message");
+
+    try {
+      const apiKey =
+        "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";
+
+      const response = await fetch(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "HTTP-Referer": "https://your-portfolio-site.com",
+            "X-Title": "Jayaprakash AI Assistant",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "openai/gpt-oss-20b:free",
+            messages: [{ role: "user", content: prompt }],
+          }),
+        }
+      );
+
+      const data = await response.json();
+      const aiResponse =
+        data.choices?.[0]?.message?.content || "⚠️ No response.";
+
+      removeLastAiMessage();
+      appendMessage(aiResponse, "ai-message");
+    } catch (error) {
+      removeLastAiMessage();
+      appendMessage("❌ Error connecting to Jayaprakash AI.", "ai-message");
+      console.error(error);
+    }
   }
-}
 
-// === Helpers ===
-function appendMessage(text, className) {
-  const message = document.createElement("div");
-  message.className = className;
-  message.textContent = text;
-  chatMessages.appendChild(message);
-  chatMessages.scrollTop = chatMessages.scrollHeight;
-}
-
-function removeLastMessage() {
-  const messages = chatMessages.querySelectorAll(".ai-message");
-  if (messages.length > 0) {
-    messages[messages.length - 1].remove();
+  function appendMessage(text, className) {
+    const message = document.createElement("div");
+    message.className = className;
+    message.textContent = text;
+    chatMessages.appendChild(message);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
   }
-}
+
+  function removeLastAiMessage() {
+    const aiMsgs = chatMessages.querySelectorAll(".ai-message");
+    if (aiMsgs.length > 0) {
+      aiMsgs[aiMsgs.length - 1].remove();
+    }
+  }
+});
